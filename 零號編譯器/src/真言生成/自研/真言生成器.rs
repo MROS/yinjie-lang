@@ -92,7 +92,7 @@ impl Ｏ符號表 {
     }
 }
 
-pub struct Ｏ真言生成器 {
+pub struct Ｏ生成器 {
     真言檔: File,
 
     分支標籤計數: u64,
@@ -101,22 +101,24 @@ pub struct Ｏ真言生成器 {
     若語句群結尾標籤計數: u64,
 }
 
-impl Ｏ真言生成器 {
-    pub fn new(真言檔: File) -> Self {
-        Ｏ真言生成器 {
-            真言檔,
+impl crate::真言生成::真言生成器 for Ｏ生成器 {
+    fn new(源碼檔名: &str) -> io::Result<Self> {
+        Ok(Self {
+            真言檔: File::create(format!("{}.S", 源碼檔名))?,
             分支標籤計數: 0,
             環計數: 0,
             當前環棧: Vec::new(),
             若語句群結尾標籤計數: 0,
-        }
+        })
     }
 
-    pub fn 生成(&mut self, 語法樹: Ｏ語法樹) -> io::Result<()> {
-        let 符號表 = self.生成數據段(&語法樹)?;
-        self.生成代碼段(&語法樹, 符號表)
+    fn 生成(&mut self, 語法樹: &Ｏ語法樹) -> io::Result<()> {
+        let 符號表 = self.生成數據段(語法樹)?;
+        self.生成代碼段(語法樹, 符號表)
     }
+}
 
+impl Ｏ生成器 {
     /// 好用函式
     fn 換行(&mut self) -> io::Result<()> {
         writeln!(self.真言檔, "")

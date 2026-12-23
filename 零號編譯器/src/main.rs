@@ -15,20 +15,33 @@ mod 符號檢查;
 #[path = "通用優化/mod.rs"]
 mod 通用優化;
 
-use std::env;
+use clap::Parser as _; // 為了使用 clap::Parser trait 但又不想引入一個叫 Parser 的變數，讓人誤會
 use std::fs::File;
 use std::io::{self, Read};
+use 真言生成::{真言生成器, 自研, 飛龍};
+
+#[derive(Clone, Copy, clap::ValueEnum)]
+enum Ｏ後端 {
+    飛龍,
+    自研,
+}
+
+#[derive(clap::Parser)]
+struct Ｏ參數 {
+    #[arg(value_name = "源碼.音界")]
+    檔名: String,
+
+    #[arg(long = "後端", value_enum, default_value_t = Ｏ後端::自研)]
+    後端: Ｏ後端,
+
+    /// 使用 -O2 啟用通用優化
+    #[arg(short = 'O', value_parser = ["2"], value_name = "等級")]
+    優化: Option<String>,
+}
 
 fn main() -> io::Result<()> {
-    // 從命令行參數獲取檔案名稱
-    let 參數: Vec<String> = env::args().collect();
-    if 參數.len() < 2 {
-        eprintln!("用法：音界 源碼.音界 [-O2]");
-        std::process::exit(1);
-    }
-
-    let 檔名 = &參數[1];
-    let 啟用優化 = 參數.len() == 3 && 參數[2] == "-O2";
+    let 參數 = Ｏ參數::parse();
+    let 檔名 = &參數.檔名;
 
     // 打開檔案
     let mut 檔案 = File::open(檔名)?;
@@ -69,15 +82,13 @@ fn main() -> io::Result<()> {
     };
 
     // 優化
-    if 啟用優化 {
+    if 參數.優化.is_some() {
         println!("啟用優化");
         語法樹 = 通用優化::優化(語法樹);
     }
 
-    let 真言檔名 = format!("{}.S", 檔名);
-    let 真言檔 = File::create(真言檔名)?;
-    let mut 生成器 = 真言生成::Ｏ真言生成器::new(真言檔);
-    生成器.生成(語法樹)?;
-
-    Ok(())
+    match 參數.後端 {
+        Ｏ後端::自研 => 自研::Ｏ生成器::new(檔名)?.生成(&語法樹),
+        Ｏ後端::飛龍 => 飛龍::Ｏ生成器::new(檔名)?.生成(&語法樹),
+    }
 }
